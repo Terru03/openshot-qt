@@ -2288,7 +2288,11 @@ class TimelineWidgetBase(RazorMixin, QWidget):
 
         # Vertical scrolling
         if self.v_scrollbar_position[3] > 0 and self.v_scrollbar_position[2] > self.v_scrollbar_position[3]:
-            delta = -event.angleDelta().y() / 120.0
+            if pixel_delta.y():
+                delta = -pixel_delta.y() / self.v_scrollbar_position[2]
+            else:
+                view_ratio = self.v_scrollbar_position[1] - self.v_scrollbar_position[0]
+                delta = -angle_delta.y() / 120.0 * view_ratio * 0.1
             if delta:
                 self._pending_vscroll_delta += delta
                 if not self._vscroll_timer.isActive():
@@ -2373,7 +2377,7 @@ class TimelineWidgetBase(RazorMixin, QWidget):
         if not view_ratio:
             return
 
-        new_top = self.v_scrollbar_position[0] + delta * view_ratio * 0.1
+        new_top = self.v_scrollbar_position[0] + delta
         new_top = max(0.0, min(new_top, 1.0 - view_ratio))
         self.v_scrollbar_position[0] = new_top
         self.v_scrollbar_position[1] = new_top + view_ratio

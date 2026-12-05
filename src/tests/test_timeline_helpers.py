@@ -4977,6 +4977,21 @@ class TimelineHelperTests(unittest.TestCase):
         self.assertAlmostEqual(helper.scrollbar_position[0], 0.24)
         self.assertAlmostEqual(helper.scrollbar_position[1], 0.64)
 
+    def test_qwidget_vertical_wheel_uses_pixel_distance_when_available(self):
+        for angle_delta, pixel_delta, expected in ((0, -24, 0.26), (-120, -24, 0.26), (-120, None, 0.24)):
+            with self.subTest(angle_delta=angle_delta, pixel_delta=pixel_delta):
+                helper, _event_cls, wheel_event_cls = self.make_qwidget_ctrl_zoom_helper()
+                helper.v_scrollbar_position = [0.2, 0.6, 400.0, 160.0]
+                event = wheel_event_cls(angle_delta, modifiers=Qt.NoModifier, pixel_delta=pixel_delta)
+
+                self.qwidget_base_module.TimelineWidgetBase.wheelEvent(helper, event)
+                self.qwidget_base_module.TimelineWidgetBase._flush_pending_vertical_scroll(helper)
+
+                self.assertTrue(event.accepted)
+                self.assertEqual(helper._vscroll_timer.started, 1)
+                self.assertAlmostEqual(helper.v_scrollbar_position[0], expected)
+                self.assertAlmostEqual(helper.v_scrollbar_position[1], expected + 0.4)
+
     def test_qwidget_set_zoom_factor_keeps_playhead_at_existing_viewport_ratio(self):
         helper = types.SimpleNamespace()
         helper.zoom_factor = 10.0
