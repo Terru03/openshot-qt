@@ -4,6 +4,7 @@ import hashlib
 import math
 import os
 import platform
+import stat
 from functools import lru_cache
 
 MEASUREMENT_VERSION = 1
@@ -19,8 +20,10 @@ def machine_id():
 
 def source_fingerprint(path):
     try:
-        stat = os.stat(path)
-        return {"size": stat.st_size, "mtime_ns": stat.st_mtime_ns}
+        file_stat = os.stat(path)
+        if not stat.S_ISREG(file_stat.st_mode):
+            return None
+        return {"size": file_stat.st_size, "mtime_ns": file_stat.st_mtime_ns}
     except (OSError, TypeError, ValueError):
         return None
 
