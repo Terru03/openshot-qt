@@ -29,7 +29,7 @@ class AutoOptimizeController(QObject):
         self.area = notification_area(window)
         self.epoch = 0
         self.attempted = set()
-        self.measured = set()
+        self.measured = {}
         self.measurement_future = None
         self.measurement_executor = None
         self.stopped = False
@@ -130,12 +130,13 @@ class AutoOptimizeController(QObject):
             if file.data.get("media_type") != "video" or file.data.get("type") != "FFmpegReader":
                 continue
             measurement = file.data.get("thumbnail_performance")
-            fingerprint = source_fingerprint(absolute_media_path(file.data.get("path")))
+            path = absolute_media_path(file.data.get("path"))
+            fingerprint = source_fingerprint(path)
             if valid_measurement(measurement, fingerprint):
                 if measurement["frame_ms"] > threshold:
                     qualifying.append(file)
-            elif fingerprint is not None and file.id not in self.measured:
-                missing.append((file.id, absolute_media_path(file.data.get("path")), fingerprint))
+            elif fingerprint is not None and self.measured.get(file.id) != (path, fingerprint):
+                missing.append((file.id, path, fingerprint))
         if qualifying:
             if mode == "always":
                 self.area.remove("auto-optimize")
@@ -156,12 +157,12 @@ class AutoOptimizeController(QObject):
         if missing and not (mode == "ask" and qualifying):
             if self.measurement_future is None or self.measurement_future.done():
                 file_id, path, fingerprint = missing[0]
-                self.measured.add(file_id)
                 if self.measurement_executor is None:
                     self.measurement_executor = ThreadPoolExecutor(
                         max_workers=1, thread_name_prefix="thumbnail-timing")
                 self.measurement_future = self.measurement_executor.submit(
                     self._measure_thumbnail, self.epoch, file_id, path, fingerprint)
+                self.measured[file_id] = (path, fingerprint)
             self.timer.start(1500)
 
     def _measure_thumbnail(self, epoch, file_id, path, fingerprint):

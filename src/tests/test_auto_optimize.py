@@ -102,6 +102,20 @@ class ControllerTests(unittest.TestCase):
         self.controller.evaluate()
         self.controller.timer.stop()
 
+    def test_unmeasured_replacement_source_gets_another_attempt(self):
+        self.add_video(checked=False)
+        self.evaluate()
+        self.assertEqual(self.executor.submit.call_count, 1)
+
+        self.executor.submit.return_value.done.return_value = True
+        with open(self.path, "wb") as source:
+            source.write(b"different source bytes")
+        self.evaluate()
+        self.assertEqual(self.executor.submit.call_count, 2)
+
+        self.evaluate()
+        self.assertEqual(self.executor.submit.call_count, 2)
+
     def test_ask_offers_without_processing_and_accept_hides_immediately(self):
         self.add_video()
         self.evaluate()
