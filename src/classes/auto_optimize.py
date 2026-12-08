@@ -40,9 +40,14 @@ def valid_measurement(measurement, fingerprint):
     if not isinstance(measurement, dict) or fingerprint is None:
         return False
     elapsed = measurement.get("frame_ms")
-    return (measurement.get("version") == MEASUREMENT_VERSION
+    if not isinstance(elapsed, (int, float)) or isinstance(elapsed, bool):
+        return False
+    try:
+        valid_elapsed = math.isfinite(elapsed) and elapsed >= 0
+    except OverflowError:
+        return False
+    return (valid_elapsed
+            and measurement.get("version") == MEASUREMENT_VERSION
             and measurement.get("machine") == machine_id()
             and measurement.get("source") == fingerprint
-            and measurement.get("frame") == 1
-            and isinstance(elapsed, (int, float)) and not isinstance(elapsed, bool)
-            and math.isfinite(elapsed) and elapsed >= 0)
+            and measurement.get("frame") == 1)
