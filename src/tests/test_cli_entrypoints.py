@@ -39,6 +39,23 @@ from classes.agent.protocol import CommandError, cli_command
 
 
 class CommonEntryTests(unittest.TestCase):
+    def test_legacy_profile_accepts_both_option_value_forms(self):
+        from classes.agent import client
+        from cli import main
+
+        selectors = (
+            ['--width=1920', '--height=1080'],
+            ['--width', '1920', '--height', '1080'],
+            ['set', '--width=1920', '--height=1080'],
+        )
+        for flags in selectors:
+            with self.subTest(flags=flags), contextlib.redirect_stdout(io.StringIO()):
+                with patch.object(client, 'select'), patch.object(client, 'request', return_value={}) as request:
+                    self.assertEqual(main(['project', 'profile', *flags]), 0)
+                    _, method, params, _ = request.call_args.args
+                    self.assertEqual(method, 'project.profile.set')
+                    self.assertEqual((params['width'], params['height']), (1920, 1080))
+
     def test_project_destinations_are_resolved_in_the_client(self):
         from classes.agent import client
         from cli import main

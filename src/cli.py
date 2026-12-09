@@ -771,7 +771,9 @@ def main(argv=None):
         return export_check(argv[1])
     if 'project' in argv:
         index = argv.index('project')
-        if argv[index+1:index+2] == ['profile'] and any(flag in argv[index+2:] for flag in ('--width', '--height')) and argv[index+2:index+3] != ['set']:
+        profile_args = argv[index+2:]
+        if (argv[index+1:index+2] == ['profile'] and profile_args[:1] != ['set']
+                and any(arg.partition('=')[0] in ('--width', '--height') for arg in profile_args)):
             argv.insert(index+2, 'set')
     parser = build_parser()
     args = parser.parse_args(normalize_help(argv, parser))
